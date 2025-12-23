@@ -8,13 +8,76 @@ import { redirect as githubRedirect } from '@/routes/github';
 import { index as issuesIndex } from '@/routes/issues';
 import type { AppPageProps, BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { Github, DollarSign, Package, Plus } from 'lucide-vue-next';
-import PlaceholderPattern from '../components/PlaceholderPattern.vue';
-import { ref } from 'vue';
+import { Github, DollarSign, Package, Plus, Search, TrendingUp, Users, Wallet } from 'lucide-vue-next';
+import { ref, computed } from 'vue';
 import { Spinner } from '@/components/ui/spinner';
+import { Input } from '@/components/ui/input';
 
-const page = usePage<AppPageProps>();
+interface BountyStats {
+    total_bounties: number;
+    open_bounties: number;
+    total_value: number;
+    my_bounties: number;
+}
+
+interface BountyItem {
+    id: number;
+    title: string;
+    repository: string;
+    amount_cents: number;
+    amount_dollars: string;
+    created_at: string;
+    creator: {
+        name: string;
+        github_username: string | null;
+    };
+    labels: string[];
+    github_url: string;
+}
+
+interface DashboardProps extends AppPageProps {
+    stats: BountyStats;
+    recentBounties: BountyItem[];
+}
+
+const page = usePage<DashboardProps>();
 const user = page.props.auth.user;
+const stats = page.props.stats;
+const recentBounties = page.props.recentBounties;
+
+const searchQuery = ref('');
+const sortBy = ref<'newest' | 'amount' | 'title'>('newest');
+
+const filteredBounties = computed(() => {
+    let bounties = [...recentBounties];
+    
+    // Filter by search query
+    if (searchQuery.value) {
+        const query = searchQuery.value.toLowerCase();
+        bounties = bounties.filter(bounty => 
+            bounty.title.toLowerCase().includes(query) ||
+            bounty.repository.toLowerCase().includes(query) ||
+            bounty.labels.some(label => label.toLowerCase().includes(query))
+        );
+    }
+    
+    // Sort
+    if (sortBy.value === 'amount') {
+        bounties.sort((a, b) => b.amount_cents - a.amount_cents);
+    } else if (sortBy.value === 'title') {
+        bounties.sort((a, b) => a.title.localeCompare(b.title));
+    }
+    // 'newest' is already the default order
+    
+    return bounties;
+});
+
+const formatCurrency = (cents: number) => {
+    return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+    }).format(cents / 100);
+};
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -125,28 +188,142 @@ const handleGitHubConnect = async () => {
                 </CardContent>
             </Card>
 
-            <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-                <div
-                    class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-                >
-                    <PlaceholderPattern />
-                </div>
-                <div
-                    class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-                >
-                    <PlaceholderPattern />
-                </div>
-                <div
-                    class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-                >
-                    <PlaceholderPattern />
-                </div>
+            <!-- Statistics Cards -->
+            <div class="grid gap-4 md:grid-cols-3">
+                <Card>
+                    <CardHeader class="flex flex-row items-center justify-between pb-2">
+                        <CardTitle class="text-sm font-medium">Total Bounties</CardTitle>
+                        <TrendingUp class="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div class="text-2xl font-bold">{{ stats.open_bounties }}</div>
+                        <p class="text-xs text-muted-foreground">
+                            {{ stats.total_bounties }} total bounties created
+                        </p>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader class="flex flex-row items-center justify-between pb-2">
+                        <CardTitle class="text-sm font-medium">Total Value</CardTitle>
+                        <Wallet class="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div class="text-2xl font-bold text-green-500">
+                            {{ formatCurrency(stats.total_value) }}
+                        </div>
+                        <p class="text-xs text-muted-foreground">
+                            Available bounty rewards
+                        </p>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader class="flex flex-row items-center justify-between pb-2">
+                        <CardTitle class="text-sm font-medium">My Bounties</CardTitle>
+                        <Users class="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div class="text-2xl font-bold">{{ stats.my_bounties }}</div>
+                        <p class="text-xs text-muted-foreground">
+                            Bounties you've created
+                        </p>
+                    </CardContent>
+                </Card>
             </div>
-            <div
-                class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
+
+            <!-- Bounty Browser -->
+            <Card>
+                <CardHeader>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <CardTitle>Open Bounties</CardTitle>
+                            <CardDescription>
+                                Browse and search available bounties
+                            </CardDescription>
+                        </div>
+                        <Button as-child variant="outline" size="sm">
+                            <Link :href="issuesIndex().url">
+                                View All
+                            </Link>
+                        </Button>
+                    </div>
+
+                    <!-- Search and Sort Controls -->
+                    <div class="flex gap-4 pt-4">
+                        <div class="relative flex-1">
+                            <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                                v-model="searchQuery"
+                                placeholder="Search bounties, repositories, or labels..."
+                                class="pl-10"
+                            />
+                        </div>
+                        <select
+                            v-model="sortBy"
+                            class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <option value="newest">Newest First</option>
+                            <option value="amount">Highest Amount</option>
+                            <option value="title">Alphabetical</option>
+                        </select>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div v-if="filteredBounties.length === 0" class="py-8 text-center text-muted-foreground">
+                        <p v-if="searchQuery">No bounties found matching your search.</p>
+                        <p v-else>No open bounties available yet.</p>
+                    </div>
+
+                    <div v-else class="space-y-4">
+                        <div
+                            v-for="bounty in filteredBounties"
+                            :key="bounty.id"
+                            class="flex items-start justify-between border-b pb-4 last:border-0"
+                        >
+                            <div class="flex-1">
+                                <div class="flex items-start gap-2">
+                                    <a
+                                        :href="bounty.github_url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="font-semibold hover:underline"
+                                    >
+                                        {{ bounty.title }}
+                                    </a>
+                                </div>
+                                <div class="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+                                    <span>{{ bounty.repository }}</span>
+                                    <span>•</span>
+                                    <span>{{ bounty.created_at }}</span>
+                                    <span>•</span>
+                                    <span>by {{ bounty.creator.github_username || bounty.creator.name }}</span>
+                                </div>
+                                <div v-if="bounty.labels.length > 0" class="mt-2 flex flex-wrap gap-1">
+                                    <Badge
+                                        v-for="label in bounty.labels"
+                                        :key="label"
+                                        variant="secondary"
+                                        class="text-xs"
+                                    >
+                                        {{ label }}
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div class="ml-4 flex flex-col items-end">
+                                <div class="text-lg font-bold text-green-500">
+                                    ${{ bounty.amount_dollars }}
+                                </div>
+                                <Button as-child size="sm" variant="outline" class="mt-2">
+                                    <Link :href="`/bounties/${bounty.id}`">
+                                        View Details
+                                    </Link>
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
         </div>
     </AppLayout>
 </template>

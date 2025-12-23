@@ -22,6 +22,7 @@ class IssueFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
+            'repository_id' => null, // Can be set explicitly or via relationship
             'github_issue_number' => (string) fake()->numberBetween(1, 9999),
             'github_repo_owner' => fake()->userName(),
             'github_repo_name' => fake()->slug(2),

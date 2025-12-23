@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Issue extends Model
 {
@@ -12,6 +13,7 @@ class Issue extends Model
 
     protected $fillable = [
         'user_id',
+        'repository_id',
         'github_issue_number',
         'github_repo_owner',
         'github_repo_name',
@@ -39,6 +41,22 @@ class Issue extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the repository this issue belongs to.
+     */
+    public function repository(): BelongsTo
+    {
+        return $this->belongsTo(Repository::class);
+    }
+
+    /**
+     * Get the bounties for this issue.
+     */
+    public function bounties(): HasMany
+    {
+        return $this->hasMany(Bounty::class);
     }
 
     /**

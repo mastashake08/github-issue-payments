@@ -7,7 +7,7 @@ import { Separator } from '@/components/ui/separator';
 import { dashboard } from '@/routes';
 import { index } from '@/routes/issues';
 import type { AppPageProps, BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Calendar, DollarSign, ExternalLink, Tag, User } from 'lucide-vue-next';
 
 interface Issue {
@@ -33,12 +33,15 @@ interface Issue {
     };
 }
 
-interface Props extends AppPageProps {
+interface Props {
     issue: Issue;
     schemaOrgMetadata: string;
 }
 
 const props = defineProps<Props>();
+
+const page = usePage<AppPageProps>();
+const auth = page.props.auth;
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
