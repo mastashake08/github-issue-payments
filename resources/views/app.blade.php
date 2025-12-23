@@ -41,6 +41,11 @@
 
         @vite(['resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         @inertiaHead
+        
+        {{-- Schema.org structured data for SEO --}}
+        @if(isset($page['props']['schemaOrgMetadata']))
+            {!! $page['props']['schemaOrgMetadata'] !!}
+        @endif
     </head>
     <body class="font-sans antialiased">
         @inertia
