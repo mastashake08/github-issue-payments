@@ -14,12 +14,27 @@ import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { Github } from 'lucide-vue-next';
+import { ref } from 'vue';
 
 defineProps<{
     status?: string;
     canResetPassword: boolean;
     canRegister: boolean;
 }>();
+
+const githubLoading = ref(false);
+
+const handleGitHubLogin = async () => {
+    githubLoading.value = true;
+    try {
+        const response = await fetch(githubRedirect().url);
+        const data = await response.json();
+        window.location.href = data.url;
+    } catch (error) {
+        console.error('Failed to get GitHub auth URL:', error);
+        githubLoading.value = false;
+    }
+};
 </script>
 
 <template>
@@ -44,11 +59,16 @@ defineProps<{
         >
             <!-- GitHub Sign In Button -->
             <div class="grid gap-2">
-                <Button as-child variant="outline" class="w-full" type="button">
-                    <Link :href="githubRedirect().url">
-                        <Github class="mr-2 h-4 w-4" />
-                        Continue with GitHub
-                    </Link>
+                <Button 
+                    variant="outline" 
+                    class="w-full" 
+                    type="button"
+                    @click="handleGitHubLogin"
+                    :disabled="githubLoading"
+                >
+                    <Spinner v-if="githubLoading" class="mr-2 h-4 w-4" />
+                    <Github v-else class="mr-2 h-4 w-4" />
+                    Continue with GitHub
                 </Button>
                 
                 <div class="relative">

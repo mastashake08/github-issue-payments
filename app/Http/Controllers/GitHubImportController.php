@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ImportIssueRequest;
 use App\Services\GitHubService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,7 +42,7 @@ class GitHubImportController extends Controller
     /**
      * Fetch issues for a specific repository.
      */
-    public function fetchIssues(Request $request): array
+    public function fetchIssues(Request $request): JsonResponse
     {
         $request->validate([
             'owner' => 'required|string',
@@ -51,7 +52,10 @@ class GitHubImportController extends Controller
         $user = $request->user();
 
         if (!$user->hasGithubAccount()) {
-            abort(403, 'GitHub account not connected');
+            return response()->json([
+                'success' => false,
+                'error' => 'GitHub account not connected',
+            ], 403);
         }
 
         try {
@@ -61,15 +65,15 @@ class GitHubImportController extends Controller
                 $request->repo
             );
 
-            return [
+            return response()->json([
                 'success' => true,
                 'issues' => $issues,
-            ];
+            ]);
         } catch (\Exception $e) {
-            return [
+            return response()->json([
                 'success' => false,
                 'error' => $e->getMessage(),
-            ];
+            ], 500);
         }
     }
 

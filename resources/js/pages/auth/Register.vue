@@ -12,6 +12,21 @@ import { redirect as githubRedirect } from '@/routes/github';
 import { store } from '@/routes/register';
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { Github } from 'lucide-vue-next';
+import { ref } from 'vue';
+
+const githubLoading = ref(false);
+
+const handleGitHubSignup = async () => {
+    githubLoading.value = true;
+    try {
+        const response = await fetch(githubRedirect().url);
+        const data = await response.json();
+        window.location.href = data.url;
+    } catch (error) {
+        console.error('Failed to get GitHub auth URL:', error);
+        githubLoading.value = false;
+    }
+};
 </script>
 
 <template>
@@ -29,11 +44,16 @@ import { Github } from 'lucide-vue-next';
         >
             <!-- GitHub Sign Up Button -->
             <div class="grid gap-2">
-                <Button as-child variant="outline" class="w-full" type="button">
-                    <Link :href="githubRedirect().url">
-                        <Github class="mr-2 h-4 w-4" />
-                        Sign up with GitHub
-                    </Link>
+                <Button 
+                    variant="outline" 
+                    class="w-full" 
+                    type="button"
+                    @click="handleGitHubSignup"
+                    :disabled="githubLoading"
+                >
+                    <Spinner v-if="githubLoading" class="mr-2 h-4 w-4" />
+                    <Github v-else class="mr-2 h-4 w-4" />
+                    Sign up with GitHub
                 </Button>
                 
                 <div class="relative">

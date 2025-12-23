@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\GitHubService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
 class GitHubController extends Controller
@@ -18,11 +20,15 @@ class GitHubController extends Controller
     /**
      * Redirect to GitHub for authentication.
      */
-    public function redirect(): RedirectResponse
+    public function redirect(): JsonResponse
     {
-        return Socialite::driver('github')
+        $url = Socialite::driver('github')
+            ->stateless()
             ->scopes(['user:email', 'repo', 'read:org'])
-            ->redirect();
+            ->redirect()
+            ->getTargetUrl();
+
+        return response()->json(['url' => $url]);
     }
 
     /**
@@ -31,7 +37,7 @@ class GitHubController extends Controller
     public function callback(): RedirectResponse
     {
         try {
-            $githubUser = Socialite::driver('github')->user();
+            $githubUser = Socialite::driver('github')->stateless()->user();
 
             // Find or create user
             $user = User::updateOrCreate(
@@ -45,15 +51,18 @@ class GitHubController extends Controller
                     'github_token' => $githubUser->token,
                     'github_refresh_token' => $githubUser->refreshToken,
                     'email_verified_at' => now(), // GitHub email is verified
+                    'password' => bcrypt(Str::random(32)), // Random password for OAuth users
                 ]
             );
 
-            // Log the user in
+            // Log the user in and regenerate session
             Auth::login($user, remember: true);
+            request()->session()->regenerate();
 
-            return redirect()->route('dashboard')
+            return redirect()->intended(route('dashboard'))
                 ->with('success', 'Successfully connected with GitHub!');
         } catch (\Exception $e) {
+            \Log::error('GitHub OAuth error: ' . $e->getMessage());
             return redirect()->route('login')
                 ->with('error', 'Failed to authenticate with GitHub. Please try again.');
         }

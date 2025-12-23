@@ -6,11 +6,12 @@ import { Badge } from '@/components/ui/badge';
 import { dashboard } from '@/routes';
 import { redirect as githubRedirect } from '@/routes/github';
 import { index as issuesIndex } from '@/routes/issues';
-import { index as githubImport } from '@/routes/github/import';
 import type { AppPageProps, BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Github, DollarSign, Package } from 'lucide-vue-next';
 import PlaceholderPattern from '../components/PlaceholderPattern.vue';
+import { ref } from 'vue';
+import { Spinner } from '@/components/ui/spinner';
 
 const page = usePage<AppPageProps>();
 const user = page.props.auth.user;
@@ -21,6 +22,20 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: dashboard().url,
     },
 ];
+
+const githubLoading = ref(false);
+
+const handleGitHubConnect = async () => {
+    githubLoading.value = true;
+    try {
+        const response = await fetch(githubRedirect().url);
+        const data = await response.json();
+        window.location.href = data.url;
+    } catch (error) {
+        console.error('Failed to get GitHub auth URL:', error);
+        githubLoading.value = false;
+    }
+};
 </script>
 
 <template>
@@ -59,11 +74,13 @@ const breadcrumbs: BreadcrumbItem[] = [
                     <p class="mb-4 text-sm text-muted-foreground">
                         Connect your GitHub account to start importing issues, managing bounties, and getting paid for solving problems.
                     </p>
-                    <Button as-child>
-                        <Link :href="githubRedirect().url">
-                            <Github class="mr-2 h-4 w-4" />
-                            Connect GitHub
-                        </Link>
+                    <Button 
+                        @click="handleGitHubConnect"
+                        :disabled="githubLoading"
+                    >
+                        <Spinner v-if="githubLoading" class="mr-2 h-4 w-4" />
+                        <Github v-else class="mr-2 h-4 w-4" />
+                        Connect GitHub
                     </Button>
                 </CardContent>
             </Card>
@@ -88,7 +105,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </CardHeader>
                 <CardContent class="flex gap-2">
                     <Button as-child>
-                        <Link :href="githubImport().url">
+                        <Link href="/github/import">
                             <Package class="mr-2 h-4 w-4" />
                             Import Issues
                         </Link>

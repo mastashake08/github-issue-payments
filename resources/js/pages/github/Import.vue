@@ -5,12 +5,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { dashboard } from '@/routes';
 import { redirect as githubRedirect } from '@/routes/github';
 import type { AppPageProps, BreadcrumbItem } from '@/types';
 import { Head, router, Link } from '@inertiajs/vue3';
 import { Github, ExternalLink, DollarSign } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { Spinner } from '@/components/ui/spinner';
+
+interface GitHubIssue {
+    number: number;
+    title: string;
+    state: string;
+    html_url: string;
+}
 
 interface Repository {
     id: number;
@@ -21,7 +30,7 @@ interface Repository {
     open_issues_count: number;
 }
 
-interface Props extends AppPageProps {
+interface Props {
     repositories: Repository[];
     hasGithubAccount: boolean;
 }
@@ -42,6 +51,58 @@ const breadcrumbs: BreadcrumbItem[] = [
 const selectedRepo = ref<string>('');
 const bountyAmount = ref<string>('');
 const issueNumber = ref<string>('');
+const githubLoading = ref(false);
+const issues = ref<GitHubIssue[]>([]);
+const loadingIssues = ref(false);
+
+// Fetch issues when repository changes
+watch(selectedRepo, async (newRepo) => {
+    if (!newRepo) {
+        issues.value = [];
+        issueNumber.value = '';
+        return;
+    }
+    
+    loadingIssues.value = true;
+    issueNumber.value = '';
+    
+    try {
+        const [owner, repo] = newRepo.split('/');
+        
+        // Get CSRF token from meta tag or cookie
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ||
+                     document.cookie.split('; ').find(row => row.startsWith('XSRF-TOKEN='))?.split('=')[1];
+        
+        const response = await fetch('/github/import/fetch-issues', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': token || '',
+            },
+            body: JSON.stringify({ owner, repo }),
+        });
+        
+        const data = await response.json();
+        issues.value = data.issues || [];
+    } catch (error) {
+        console.error('Failed to fetch issues:', error);
+        issues.value = [];
+    } finally {
+        loadingIssues.value = false;
+    }
+});
+
+const handleGitHubConnect = async () => {
+    githubLoading.value = true;
+    try {
+        const response = await fetch(githubRedirect().url);
+        const data = await response.json();
+        window.location.href = data.url;
+    } catch (error) {
+        console.error('Failed to get GitHub auth URL:', error);
+        githubLoading.value = false;
+    }
+};
 
 const formatCurrency = (cents: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -83,11 +144,15 @@ const importIssue = () => {
                 <Github class="h-4 w-4" />
                 <AlertDescription class="flex items-center justify-between">
                     <span>Connect your GitHub account to import issues from your repositories.</span>
-                    <Button as-child size="sm" class="ml-4">
-                        <Link :href="githubRedirect().url">
-                            <Github class="mr-2 h-4 w-4" />
-                            Connect GitHub
-                        </Link>
+                    <Button 
+                        size="sm" 
+                        class="ml-4"
+                        @click="handleGitHubConnect"
+                        :disabled="githubLoading"
+                    >
+                        <Spinner v-if="githubLoading" class="mr-2 h-4 w-4" />
+                        <Github v-else class="mr-2 h-4 w-4" />
+                        Connect GitHub
                     </Button>
                 </AlertDescription>
             </Alert>
@@ -127,13 +192,23 @@ const importIssue = () => {
                     </div>
 
                     <div class="space-y-2">
-                        <Label for="issue-number">Issue Number</Label>
-                        <Input
-                            id="issue-number"
-                            v-model="issueNumber"
-                            type="number"
-                            placeholder="e.g., 123"
-                        />
+                        <Label for="issue-number">Issue</Label>
+                        <Select v-model="issueNumber" :disabled="!selectedRepo || loadingIssues || issues.length === 0">
+                            <SelectTrigger>
+                                <SelectValue 
+                                    :placeholder="loadingIssues ? 'Loading issues...' : issues.length === 0 ? 'No open issues found' : 'Select an issue'" 
+                                />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem
+                                    v-for="issue in issues"
+                                    :key="issue.number"
+                                    :value="String(issue.number)"
+                                >
+                                    #{{ issue.number }} - {{ issue.title }}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div class="space-y-2">
