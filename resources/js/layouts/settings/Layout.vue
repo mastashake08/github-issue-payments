@@ -27,6 +27,10 @@ const sidebarNavItems: NavItem[] = [
         title: 'Appearance',
         href: editAppearance(),
     },
+    {
+        title: 'Billing Portal',
+        href: '/billing/portal',
+    },
 ];
 
 const currentPath = typeof window !== undefined ? window.location.pathname : '';

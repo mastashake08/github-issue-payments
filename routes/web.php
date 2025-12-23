@@ -39,6 +39,24 @@ Route::middleware('auth')->group(function () {
     Route::post('github/import/fetch-issues', [\App\Http\Controllers\GitHubImportController::class, 'fetchIssues'])->name('github.fetch-issues');
     Route::post('github/import/issue', [\App\Http\Controllers\GitHubImportController::class, 'importIssue'])->name('github.import-issue');
     Route::post('github/import/sync', [\App\Http\Controllers\GitHubImportController::class, 'syncRepository'])->name('github.sync-repository');
+
+    // Bounty routes
+    Route::get('bounties', [\App\Http\Controllers\BountyController::class, 'index'])->name('bounties.index');
+    Route::post('bounties', [\App\Http\Controllers\BountyController::class, 'store'])->name('bounties.store');
+    Route::get('bounties/{bounty}', [\App\Http\Controllers\BountyController::class, 'show'])->name('bounties.show');
+
+    // Balance routes
+    Route::get('balance', [\App\Http\Controllers\BalanceController::class, 'index'])->name('balance.index');
+    Route::post('balance/add', [\App\Http\Controllers\BalanceController::class, 'add'])->name('balance.add');
+    Route::get('balance/success', [\App\Http\Controllers\BalanceController::class, 'success'])->name('balance.success');
+
+    // Billing routes
+    Route::get('billing/invoices', [\App\Http\Controllers\BillingController::class, 'invoices'])->name('billing.invoices');
+    Route::get('billing/portal', [\App\Http\Controllers\BillingController::class, 'portal'])->name('billing.portal');
+    Route::get('billing/invoices/{invoice}', [\App\Http\Controllers\BillingController::class, 'downloadInvoice'])->name('billing.invoice.download');
 });
+
+// GitHub Webhook (no auth middleware)
+Route::post('webhooks/github', [\App\Http\Controllers\GitHubWebhookController::class, 'handle'])->name('webhooks.github');
 
 require __DIR__.'/settings.php';
