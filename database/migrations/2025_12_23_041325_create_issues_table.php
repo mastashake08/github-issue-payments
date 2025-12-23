@@ -28,7 +28,7 @@ return new class extends Migration
             $table->timestamp('github_updated_at')->nullable();
             $table->timestamps();
             
-            $table->unique(['github_repo_owner', 'github_repo_name', 'github_issue_number']);
+            $table->unique(['github_repo_owner', 'github_repo_name', 'github_issue_number'], 'issues_github_unique');
         });
     }
 

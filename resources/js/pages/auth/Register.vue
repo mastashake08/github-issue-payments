@@ -4,11 +4,14 @@ import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import AuthBase from '@/layouts/AuthLayout.vue';
 import { login } from '@/routes';
+import { redirect as githubRedirect } from '@/routes/github';
 import { store } from '@/routes/register';
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, Link } from '@inertiajs/vue3';
+import { Github } from 'lucide-vue-next';
 </script>
 
 <template>
@@ -24,6 +27,27 @@ import { Form, Head } from '@inertiajs/vue3';
             v-slot="{ errors, processing }"
             class="flex flex-col gap-6"
         >
+            <!-- GitHub Sign Up Button -->
+            <div class="grid gap-2">
+                <Button as-child variant="outline" class="w-full" type="button">
+                    <Link :href="githubRedirect().url">
+                        <Github class="mr-2 h-4 w-4" />
+                        Sign up with GitHub
+                    </Link>
+                </Button>
+                
+                <div class="relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <Separator />
+                    </div>
+                    <div class="relative flex justify-center text-xs uppercase">
+                        <span class="bg-background px-2 text-muted-foreground">
+                            Or continue with
+                        </span>
+                    </div>
+                </div>
+            </div>
+
             <div class="grid gap-6">
                 <div class="grid gap-2">
                     <Label for="name">Name</Label>

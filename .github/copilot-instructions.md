@@ -17,10 +17,29 @@ This is a **Laravel 12 + Vue 3 + Inertia.js** full-stack application that enable
 - **Frontend**: Vue 3 with TypeScript, using Composition API (`<script setup>`)
 - **Routing**: Inertia-based SPA navigation with Laravel Wayfinder for type-safe routes
 - **UI Components**: shadcn/vue (reka-ui) in `resources/js/components/ui/` (exclude from ESLint)
-- **Authentication**: Laravel Fortify with two-factor authentication support
+- **Authentication**: Laravel Fortify with two-factor authentication + Laravel Socialite for GitHub OAuth
 - **Styling**: Tailwind CSS v4 via Vite plugin, dark mode support with `useAppearance` composable
 - **Payment Processing**: Laravel Cashier with Stripe for subscriptions and Stripe Global Payouts for developer payments
 - **External APIs**: GitHub API v3/GraphQL for repository and issue management
+
+## Authentication
+
+### GitHub OAuth (Laravel Socialite)
+
+Users can sign in/register via GitHub or traditional email/password:
+
+- **Routes**: `/auth/github` (redirect), `/auth/github/callback` (callback), `/auth/github/disconnect` (POST)
+- **GitHubController**: Handles OAuth flow, creates/updates users with GitHub data
+- Login/Register pages include "Continue with GitHub" button
+- Dashboard shows GitHub connection status and prompts users to connect if not linked
+- Users table stores: `github_id`, `github_username`, `github_token`, `github_refresh_token`
+
+**Configuration**: Set in `.env`:
+```env
+GITHUB_CLIENT_ID=your_client_id
+GITHUB_CLIENT_SECRET=your_client_secret
+GITHUB_REDIRECT_URI=${APP_URL}/auth/github/callback
+```
 
 ## Development Patterns
 
@@ -262,9 +281,19 @@ Add structured data to issue pages for enhanced search:
 
 ### Laravel Cashier Setup
 
-- Install: `composer require laravel/cashier`
-- Use for: Subscription management, payment methods, billing portal
-- Configure webhooks endpoint in Stripe dashboard
+- **Installed**: Laravel Cashier v16 with Stripe integration
+- **User Model**: Uses `Billable` trait for Stripe customer management
+- **Auto-Creation**: `UserObserver` automatically creates Stripe customer when user registers
+- **Configuration**: Stripe keys in `.env` (STRIPE_KEY, STRIPE_SECRET, STRIPE_WEBHOOK_SECRET)
+
+**User Creation Flow:**
+```php
+// When user is created (email/password or GitHub OAuth)
+User::create(...) 
+  → UserObserver::created() 
+  → $user->createAsStripeCustomer(['name' => ..., 'email' => ...])
+  → stripe_id saved to users table
+```
 
 ### Stripe Global Payouts
 
