@@ -8,7 +8,7 @@ import { redirect as githubRedirect } from '@/routes/github';
 import { index as issuesIndex } from '@/routes/issues';
 import type { AppPageProps, BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { Github, DollarSign, Package } from 'lucide-vue-next';
+import { Github, DollarSign, Package, Plus } from 'lucide-vue-next';
 import PlaceholderPattern from '../components/PlaceholderPattern.vue';
 import { ref } from 'vue';
 import { Spinner } from '@/components/ui/spinner';
@@ -105,6 +105,12 @@ const handleGitHubConnect = async () => {
                 </CardHeader>
                 <CardContent class="flex gap-2">
                     <Button as-child>
+                        <Link href="/github/issues/create">
+                            <Plus class="mr-2 h-4 w-4" />
+                            Create Issue
+                        </Link>
+                    </Button>
+                    <Button as-child variant="outline">
                         <Link href="/github/import">
                             <Package class="mr-2 h-4 w-4" />
                             Import Issues

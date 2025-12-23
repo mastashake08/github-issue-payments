@@ -154,4 +154,70 @@ class GitHubService
 
         return $response->json();
     }
+
+    /**
+     * Fetch available labels for a repository.
+     */
+    public function getRepositoryLabels(User $user, string $owner, string $repo): array
+    {
+        $response = Http::withToken($user->github_token)
+            ->get("{$this->apiUrl}/repos/{$owner}/{$repo}/labels");
+
+        if ($response->failed()) {
+            throw new \Exception('Failed to fetch labels from GitHub: ' . $response->body());
+        }
+
+        return $response->json();
+    }
+
+    /**
+     * Create a new issue in a GitHub repository.
+     */
+    public function createIssue(
+        User $user,
+        string $owner,
+        string $repo,
+        string $title,
+        string $body = '',
+        array $labels = [],
+        array $assignees = []
+    ): array {
+        $data = [
+            'title' => $title,
+            'body' => $body,
+        ];
+
+        if (!empty($labels)) {
+            $data['labels'] = $labels;
+        }
+
+        if (!empty($assignees)) {
+            $data['assignees'] = $assignees;
+        }
+
+        $response = Http::withToken($user->github_token)
+            ->post("{$this->apiUrl}/repos/{$owner}/{$repo}/issues", $data);
+
+        if ($response->failed()) {
+            throw new \Exception('Failed to create issue on GitHub: ' . $response->body());
+        }
+
+        return $response->json();
+    }
+
+    /**
+     * Get repository collaborators (for assignee selection).
+     */
+    public function getRepositoryCollaborators(User $user, string $owner, string $repo): array
+    {
+        $response = Http::withToken($user->github_token)
+            ->get("{$this->apiUrl}/repos/{$owner}/{$repo}/collaborators");
+
+        if ($response->failed()) {
+            // Return empty array if no access (might be public repo)
+            return [];
+        }
+
+        return $response->json();
+    }
 }

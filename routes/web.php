@@ -40,6 +40,12 @@ Route::middleware('auth')->group(function () {
     Route::post('github/import/issue', [\App\Http\Controllers\GitHubImportController::class, 'importIssue'])->name('github.import-issue');
     Route::post('github/import/sync', [\App\Http\Controllers\GitHubImportController::class, 'syncRepository'])->name('github.sync-repository');
 
+    // GitHub issue creation routes
+    Route::get('github/issues/create', [\App\Http\Controllers\GitHubIssueController::class, 'create'])->name('github.issues.create');
+    Route::post('github/issues', [\App\Http\Controllers\GitHubIssueController::class, 'store'])->name('github.issues.store');
+    Route::post('github/issues/fetch-labels', [\App\Http\Controllers\GitHubIssueController::class, 'fetchLabels'])->name('github.issues.fetch-labels');
+    Route::post('github/issues/fetch-collaborators', [\App\Http\Controllers\GitHubIssueController::class, 'fetchCollaborators'])->name('github.issues.fetch-collaborators');
+
     // Bounty routes
     Route::get('bounties', [\App\Http\Controllers\BountyController::class, 'index'])->name('bounties.index');
     Route::post('bounties', [\App\Http\Controllers\BountyController::class, 'store'])->name('bounties.store');
